@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichas de Atendimento</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --ink:#1d2330; --muted:#647086; --line:#dde1e8;
+  --accent:#2457a6; --accent-soft:#e6eefa;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#15181e; --card:#1e232b; --ink:#e6e9ef; --muted:#9aa4b5; --line:#323947; --accent:#7aa7ec; --accent-soft:#1f2d44; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);margin:4px 0 20px;font-size:13.5px}
+input.busca{width:100%;font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-bottom:22px}
+input.busca:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+h2{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+a.card, div.card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);text-decoration:none;min-height:74px}
+a.card:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(36,87,166,.12)}
+a.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card .nome{font-weight:600}
+.card .sigla{font-size:12.5px;color:var(--muted)}
+.card.off{opacity:.55;cursor:default}
+.badge{align-self:flex-start;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-top:auto}
+.badge.ok{background:#e5f4ea;color:#2e7d4f}
+.badge.wip{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+@media (prefers-color-scheme: dark){ .badge.ok{background:#1d3327;color:#7fd0a0} }
+.vazio{color:var(--muted);font-size:13.5px;display:none}
+footer{margin-top:32px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fichas de Atendimento</h1>
+  <div class="sub">Unidade de Reumatologia Pediátrica · escolha a ficha, preencha e copie o texto para o prontuário eletrônico. Nenhum dado de paciente é salvo.</div>
+
+  <input class="busca" id="busca" type="search" placeholder="Buscar ficha… (ex.: lúpus, AIJ, vasculite)" autofocus>
+  <div id="lista"></div>
+  <div class="vazio" id="vazio">Nenhuma ficha encontrada.</div>
+
+  <footer>Fichas marcadas como “em construção” ainda não estão disponíveis.</footer>
+</main>
+
+<script>
+/* Para ativar uma ficha nova: preencher "arquivo" com o nome do .html (na mesma pasta). Sem arquivo = em construção. */
+const GRUPOS = [
+  { titulo:'Fichas por patologia', fichas:[
+    {nome:'Lúpus Eritematoso Sistêmico Pediátrico', sigla:'LESp', arquivo:'Ficha LESp.html'},
+    {nome:'Artrite Idiopática Juvenil', sigla:'AIJ'},
+    {nome:'Espondiloartrites', sigla:'EpA'},
+    {nome:'Miopatias Inflamatórias', sigla:'DMJ / miosites'},
+    {nome:'Esclerodermia Localizada', sigla:'Morfeia'},
+    {nome:'Esclerose Sistêmica', sigla:'ES'},
+    {nome:'Febre Reumática', sigla:'FR'},
+    {nome:'Síndrome de Amplificação Dolorosa', sigla:'SAD'},
+    {nome:'Síndrome Autoinflamatória', sigla:'SAI'},
+    {nome:'Doença de Sjögren', sigla:'Sjögren'},
+    {nome:'Vasculites', sigla:'Vasculites'},
+  ]},
+  { titulo:'Fichas gerais', fichas:[
+    {nome:'Primeira Consulta', sigla:'Caso novo'},
+    {nome:'Evolução Padrão', sigla:'Retorno sem ficha específica'},
+  ]},
+];
+
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const lista = document.getElementById('lista');
+
+function render(q=''){
+  lista.innerHTML=''; let total=0; const nq=norm(q.trim());
+  GRUPOS.forEach(g=>{
+    const fs = g.fichas.filter(f=>!nq || norm(f.nome+' '+f.sigla).includes(nq));
+    if(!fs.length) return;
+    const h=document.createElement('h2'); h.textContent=g.titulo; lista.append(h);
+    const grid=document.createElement('div'); grid.className='grid';
+    fs.forEach(f=>{
+      const c=document.createElement(f.arquivo?'a':'div');
+      c.className='card'+(f.arquivo?'':' off');
+      if(f.arquivo) c.href=encodeURI(f.arquivo);
+      c.innerHTML=`<span class="nome"></span><span class="sigla"></span><span class="badge ${f.arquivo?'ok':'wip'}">${f.arquivo?'disponível':'em construção'}</span>`;
+      c.querySelector('.nome').textContent=f.nome; c.querySelector('.sigla').textContent=f.sigla;
+      grid.append(c); total++;
+    });
+    lista.append(grid);
+  });
+  document.getElementById('vazio').style.display = total ? 'none' : 'block';
+}
+const busca=document.getElementById('busca');
+busca.addEventListener('input',()=>render(busca.value));
+/* Enter abre a primeira ficha disponível do resultado */
+busca.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const a=lista.querySelector('a.card'); if(a) a.click(); } });
+render();
+</script>
+</body>
+</html>

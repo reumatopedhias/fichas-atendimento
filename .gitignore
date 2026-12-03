@@ -1,0 +1,9 @@
+# Originais e documentos de referência ficam só no computador (direitos autorais / documentos internos)
+modelos/
+*.pdf
+*.txt
+*.docx
+*.doc
+# Arquivos do sistema
+desktop.ini
+Thumbs.db
