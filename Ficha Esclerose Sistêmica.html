@@ -180,7 +180,7 @@ table.rodnan .seg button:first-of-type{border-left:0}
       <label class="f">Data da consulta
         <span style="display:flex;gap:6px"><input type="date" data-k="data_consulta">
         <button type="button" class="small" id="btnHoje" title="Preenche com a data de hoje">Hoje</button></span></label>
-      <label class="f">Interno / residente<input data-k="residente"></label>
+      <label class="f">Interno / residente <span class="calc" id="resWarn" style="color:var(--warn)"></span><input data-k="residente" placeholder="Dr. Nome Sobrenome / Dra. Nome Sobrenome" title="Identifique-se como Dr. ou Dra."></label>
       <label class="f">Staff<input data-k="staff"></label>
     </div>
   </section>
@@ -189,7 +189,7 @@ table.rodnan .seg button:first-of-type{border-left:0}
     <h2>Identificação</h2>
     <div class="grid">
       <label class="f">Data do 1º atendimento<input type="date" data-k="primeiro"></label>
-      <label class="f">Prontuário<input data-k="prontuario"></label>
+      <label class="f">Prontuário HIAS<input data-k="prontuario"></label>
       <label class="f">Data de nascimento<input type="date" data-k="nasc"></label>
       <label class="f">Idade <span class="calc" id="idadeCalc">—</span></label>
       <label class="f">Procedência<input data-k="procedencia"></label>
@@ -225,7 +225,7 @@ table.rodnan .seg button:first-of-type{border-left:0}
       <div class="f">Padrão<div id="capiloPadrao"></div></div>
     </div>
     <div class="res" id="critRes"></div>
-    <label class="f full" style="margin-top:8px">Outras manifestações<input data-k="manif_outros"></label>
+    <label class="f full" style="margin-top:8px">Outras manifestações ao diagnóstico<input data-k="manif_outros"></label>
   </section>
 
   <section class="card">
@@ -293,7 +293,6 @@ table.rodnan .seg button:first-of-type{border-left:0}
       <label class="f">Peso (kg)<input data-k="peso" inputmode="decimal" data-req="Peso"></label>
       <label class="f">Altura (cm)<input data-k="altura" inputmode="decimal" data-req="Altura"></label>
       <label class="f" style="grid-column:span 2">IMC (OMS: sexo biológico + data de nascimento) <span class="calc" id="imcCalc">—</span></label>
-      <label class="f">IMC Z / percentil (manual)<input data-k="imc_z" placeholder="só se não calculado"></label>
       <label class="f" style="grid-column:span 2">Estatura/idade (OMS) <span class="calc" id="estCalc">—</span></label>
       <label class="f">Estatura Z (manual)<input data-k="est_z" placeholder="só se não calculado"></label>
       <label class="f">Tanner (anual)<input data-k="tanner" placeholder="ex.: M3P3"></label>
@@ -320,6 +319,7 @@ table.rodnan .seg button:first-of-type{border-left:0}
       <button type="button" class="small" id="btnQNeg" title="Marca como (−) todos os itens ainda sem resposta">Restantes negativos</button></h2>
     <div class="grid">
       <label class="f">Atividade física regular?<select data-k="ativ_fisica"><option value="">—</option><option>SIM</option><option>NÃO</option></select></label>
+      <label class="f" id="ativQualBox" hidden>Qual atividade? (tipo e frequência)<input data-k="ativ_fisica_qual" placeholder="ex.: futebol 3x/semana"></label>
       <label class="f">Dieta adequada?<select data-k="dieta"><option value="">—</option><option>SIM</option><option>NÃO</option></select></label>
     </div>
     <div class="hint" style="margin-top:10px">Queixas clínicas — <b>+</b> presente, <b>−</b> ausente (clique de novo para desmarcar). O campo ao lado é para detalhar.</div>
@@ -681,7 +681,7 @@ function addMed(m={}){
     <td><input data-m="di" placeholder="mm/aaaa" style="max-width:110px"></td>
     <td><input data-m="dose" placeholder="dose / posologia"></td>
     <td><input data-m="ea" placeholder="não / qual"></td>
-    <td><select data-m="ad"><option value="">—</option><option>SIM</option><option>NÃO</option><option>PARCIAL</option></select></td>
+    <td><select data-m="ad"><option value="">—</option><option>SIM</option><option>NÃO</option></select></td>
     <td><button type="button" class="small" title="remover">✕</button></td>`;
   Object.entries(m).forEach(([k,val])=>{ const f=tr.querySelector(`[data-m="${k}"]`); if(f) f.value=val; });
   tr.querySelector('button').addEventListener('click',()=>{ tr.remove(); changed(); });
@@ -916,7 +916,7 @@ function buildText(){
   L.push(CAB, ''); if(MEDICOS) L.push(MEDICOS);
   L.push('DATA DA CONSULTA: '+isoToBr(v('data_consulta')), '');
   L.push('IDENTIFICAÇÃO');
-  L.push(join('DATA DO PRIMEIRO ATENDIMENTO: '+isoToBr(v('primeiro')),'PRONTUÁRIO: '+v('prontuario')));
+  L.push(join('DATA DO PRIMEIRO ATENDIMENTO: '+isoToBr(v('primeiro')),'PRONTUÁRIO HIAS: '+v('prontuario')));
   if(v('nasc')) L.push(join('DATA DE NASCIMENTO: '+isoToBr(v('nasc')), 'IDADE: '+idade()));
   L.push(join('SEXO BIOLÓGICO: '+v('sexo'), 'IDENTIDADE DE GÊNERO: '+v('genero'), 'NOME SOCIAL: '+v('nome_social')));
   L.push(join('PROCEDÊNCIA: '+v('procedencia'), 'TELEFONE: '+v('telefone'), 'RESPONSÁVEL: '+v('responsavel')));
@@ -947,7 +947,7 @@ function buildText(){
 
   const i = imc();
   L.push('- '+join('PESO: '+(v('peso')?v('peso')+' KG':''), 'ALTURA: '+(v('altura')?v('altura')+' CM':'')+(estResumo()?' ('+estResumo()+')':v('est_z')?` (Z ${v('est_z')})`:''),
-    'IMC: '+(i?i+' KG/M²':'')+((imcResumo()||v('imc_z'))?' ('+(imcResumo()||v('imc_z'))+')':''), 'TANNER: '+v('tanner')));
+    'IMC: '+(i?i+' KG/M²':'')+(imcResumo()?' ('+imcResumo()+')':''), 'TANNER: '+v('tanner')));
   L.push('- EM USO DE:');
   const ms = meds();
   if(!ms.length) L.push('  >> SEM MEDICAÇÕES EM USO');
@@ -955,7 +955,7 @@ function buildText(){
   L.push(SEP, '');
 
   L.push('CONSULTA ATUAL:');
-  L.push('- '+join('ATIVIDADE FÍSICA REGULAR? '+v('ativ_fisica'), 'DIETA ADEQUADA? '+v('dieta')));
+  L.push('- '+join('ATIVIDADE FÍSICA REGULAR? '+v('ativ_fisica')+(v('ativ_fisica')==='SIM'&&v('ativ_fisica_qual')?' ('+v('ativ_fisica_qual')+')':''), 'DIETA ADEQUADA? '+v('dieta')));
   L.push('- QUEIXAS CLÍNICAS:');
   const q = $$('#queixas .tline').map(line=>triLine($$('.tri',line), v('qn_'+line.dataset.q), resumido)).filter(Boolean);
   if(resumido){
@@ -1050,6 +1050,8 @@ function refreshCond(){
 }
 function changed(){
   dirty = true;
+  $('#ativQualBox').hidden = v('ativ_fisica')!=='SIM';
+  $('#resWarn').textContent = v('residente') && !/^dra?\.?\s/i.test(v('residente')) ? '⚠ identifique-se como Dr./Dra.' : '';
   refreshSegs(); refreshCond(); alertaSexual();
   $('#idadeCalc').textContent = idade() || '—';
   const io = imcOMS();
@@ -1115,7 +1117,7 @@ function doImport(raw){
   const opt = opts => s => opts.some(o=>o[0]===up(s)) ? up(s) : '';
   const mes = s => /^\d{2}\/\d{4}$/.test(s) ? s : '';
   const sem = u => s => s.replace(new RegExp('\\s*'+u+'$','i'),'');
-  put('primeiro','DATA DO PRIMEIRO ATENDIMENTO', brToIso); put('prontuario','PRONTUÁRIO');
+  put('primeiro','DATA DO PRIMEIRO ATENDIMENTO', brToIso); put('prontuario','PRONTUÁRIO HIAS'); put('prontuario','PRONTUÁRIO');
   put('nasc','DATA DE NASCIMENTO', brToIso); put('sexo','SEXO BIOLÓGICO', opt(SEXO_OPTS));
   put('genero','IDENTIDADE DE GÊNERO', up); put('nome_social','NOME SOCIAL');
   put('procedencia','PROCEDÊNCIA'); put('telefone','TELEFONE', fmtTel); put('responsavel','RESPONSÁVEL');

@@ -153,7 +153,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
       <label class="f">Data da consulta
         <span style="display:flex;gap:6px"><input type="date" data-k="data_consulta">
         <button type="button" class="small" id="btnHoje" title="Preenche com a data de hoje">Hoje</button></span></label>
-      <label class="f">Interno / residente<input data-k="residente"></label>
+      <label class="f">Interno / residente <span class="calc" id="resWarn" style="color:var(--warn)"></span><input data-k="residente" placeholder="Dr. Nome Sobrenome / Dra. Nome Sobrenome" title="Identifique-se como Dr. ou Dra."></label>
       <label class="f">Staff<input data-k="staff"></label>
     </div>
   </section>
@@ -162,7 +162,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
     <h2>Identificação</h2>
     <div class="grid">
       <label class="f">Data do 1º atendimento<input type="date" data-k="primeiro"></label>
-      <label class="f">Prontuário<input data-k="prontuario"></label>
+      <label class="f">Prontuário HIAS<input data-k="prontuario"></label>
       <label class="f">Data de nascimento<input type="date" data-k="nasc"></label>
       <label class="f">Idade <span class="calc" id="idadeCalc">—</span></label>
       <label class="f">Procedência<input data-k="procedencia"></label>
@@ -184,9 +184,9 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
     <div class="items" id="manifest" style="display:flex;flex-wrap:wrap;gap:6px"></div>
     <div class="grid wide" style="margin-top:8px">
       <label class="f">Proteinúria / cilindrúria / biópsia renal<input data-k="bx_renal" placeholder="ex.: NL classe IV (03/2025)"></label>
-      <label class="f">Outras manifestações<input data-k="manif_outros"></label>
-      <label class="f">Critérios ACR/EULAR 2019 (pontos / domínios)<input data-k="acr_eular"></label>
-      <label class="f">Critérios SLICC 2012 (nº / quais)<input data-k="slicc"></label>
+      <label class="f">Outras manifestações ao diagnóstico<input data-k="manif_outros"></label>
+      <label class="f">Critérios ACR/EULAR 2019 (pontos)<input data-k="acr_eular" inputmode="numeric"></label>
+      <label class="f">Critérios SLICC 2012 (nº de critérios)<input data-k="slicc" inputmode="numeric"></label>
     </div>
   </section>
 
@@ -225,7 +225,6 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
       <label class="f">Peso (kg)<input data-k="peso" inputmode="decimal" data-req="Peso"></label>
       <label class="f">Altura (cm)<input data-k="altura" inputmode="decimal" data-req="Altura"></label>
       <label class="f" style="grid-column:span 2">IMC (OMS: sexo biológico + data de nascimento) <span class="calc" id="imcCalc">—</span></label>
-      <label class="f">IMC Z / percentil (manual)<input data-k="imc_z" placeholder="só se não calculado"></label>
       <label class="f">Tanner (anual)<input data-k="tanner" placeholder="ex.: M3P3"></label>
     </div>
     <div class="hint" style="margin-top:12px">Em uso de — DI = data de início. Evento adverso e adesão são perguntados a cada consulta.</div>
@@ -249,6 +248,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
       <button type="button" class="small" id="btnQNeg" title="Marca como (−) todos os itens ainda sem resposta">Restantes negativos</button></h2>
     <div class="grid">
       <label class="f">Atividade física regular?<select data-k="ativ_fisica"><option value="">—</option><option>SIM</option><option>NÃO</option></select></label>
+      <label class="f" id="ativQualBox" hidden>Qual atividade? (tipo e frequência)<input data-k="ativ_fisica_qual" placeholder="ex.: futebol 3x/semana"></label>
       <label class="f">Dieta adequada?<select data-k="dieta"><option value="">—</option><option>SIM</option><option>NÃO</option></select></label>
     </div>
     <div class="hint" style="margin-top:10px">Queixas clínicas — <b>+</b> presente, <b>−</b> ausente (clique de novo para desmarcar). O campo ao lado é para detalhar.</div>
@@ -497,7 +497,7 @@ function addMed(m={}){
     <td><input data-m="di" placeholder="mm/aaaa" style="max-width:110px"></td>
     <td><input data-m="dose" placeholder="dose / posologia"></td>
     <td><input data-m="ea" placeholder="não / qual"></td>
-    <td><select data-m="ad"><option value="">—</option><option>SIM</option><option>NÃO</option><option>PARCIAL</option></select></td>
+    <td><select data-m="ad"><option value="">—</option><option>SIM</option><option>NÃO</option></select></td>
     <td><button type="button" class="small" title="remover">✕</button></td>`;
   Object.entries(m).forEach(([k,val])=>{ const f=tr.querySelector(`[data-m="${k}"]`); if(f) f.value=val; });
   tr.querySelector('button').addEventListener('click',()=>{ tr.remove(); changed(); });
@@ -637,7 +637,7 @@ function buildText(){
   const L = [];
   L.push(CAB, '', MEDICOS, 'DATA DA CONSULTA: '+isoToBr(v('data_consulta')), '');
   L.push('IDENTIFICAÇÃO');
-  L.push(join('DATA DO PRIMEIRO ATENDIMENTO: '+isoToBr(v('primeiro')),'PRONTUÁRIO: '+v('prontuario')));
+  L.push(join('DATA DO PRIMEIRO ATENDIMENTO: '+isoToBr(v('primeiro')),'PRONTUÁRIO HIAS: '+v('prontuario')));
   if(v('nasc')) L.push(join('DATA DE NASCIMENTO: '+isoToBr(v('nasc')), 'IDADE: '+idade()));
   L.push(join('SEXO BIOLÓGICO: '+v('sexo'), 'IDENTIDADE DE GÊNERO: '+v('genero'), 'NOME SOCIAL: '+v('nome_social')));
   L.push(join('PROCEDÊNCIA: '+v('procedencia'), 'TELEFONE: '+v('telefone'), 'RESPONSÁVEL: '+v('responsavel')));
@@ -668,7 +668,7 @@ function buildText(){
 
   const i = imc();
   L.push('- '+join('PESO: '+(v('peso')?v('peso')+' KG':''), 'ALTURA: '+(v('altura')?v('altura')+' CM':''),
-    'IMC: '+(i?i+' KG/M²':'')+((imcResumo()||v('imc_z'))?' ('+(imcResumo()||v('imc_z'))+')':''), 'TANNER: '+v('tanner')));
+    'IMC: '+(i?i+' KG/M²':'')+(imcResumo()?' ('+imcResumo()+')':''), 'TANNER: '+v('tanner')));
   L.push('- EM USO DE:');
   const ms = meds();
   if(!ms.length) L.push('  >> SEM MEDICAÇÕES EM USO');
@@ -676,7 +676,7 @@ function buildText(){
   L.push(SEP, '');
 
   L.push('CONSULTA ATUAL:');
-  L.push('- '+join('ATIVIDADE FÍSICA REGULAR? '+v('ativ_fisica'), 'DIETA ADEQUADA? '+v('dieta')));
+  L.push('- '+join('ATIVIDADE FÍSICA REGULAR? '+v('ativ_fisica')+(v('ativ_fisica')==='SIM'&&v('ativ_fisica_qual')?' ('+v('ativ_fisica_qual')+')':''), 'DIETA ADEQUADA? '+v('dieta')));
   L.push('- QUEIXAS CLÍNICAS:');
   const qlines = $$('#queixas .tline').map(line=>triLine($$('.tri',line), v('qn_'+line.dataset.q), resumido)).filter(Boolean);
   qlines.forEach(q=>L.push('>> '+q));
@@ -754,6 +754,8 @@ function renderPend(){
 /* ===================== atualização ===================== */
 function changed(){
   dirty = true;
+  $('#ativQualBox').hidden = v('ativ_fisica')!=='SIM';
+  $('#resWarn').textContent = v('residente') && !/^dra?\.?\s/i.test(v('residente')) ? '⚠ identifique-se como Dr./Dra.' : '';
   refreshSegs(); alertaSexual();
   $('#idadeCalc').textContent = idade() || '—';
   const io = imcOMS();
@@ -814,7 +816,7 @@ function doImport(raw){
   resetAll(); manter.forEach(([k,x])=>setv(k,x));   /* evita misturar com dados de outro paciente */
   let n = 0;
   const put = (k,label,fn=x=>x) => { const g=grab(T,label); if(g!==null && g!==''){ setv(k, fn(g)); n++; } };
-  put('primeiro','DATA DO PRIMEIRO ATENDIMENTO', brToIso); put('prontuario','PRONTUÁRIO');
+  put('primeiro','DATA DO PRIMEIRO ATENDIMENTO', brToIso); put('prontuario','PRONTUÁRIO HIAS'); put('prontuario','PRONTUÁRIO');
   put('nasc','DATA DE NASCIMENTO', brToIso);
   put('sexo','SEXO BIOLÓGICO', s=>{ s=s.toUpperCase(); return SEXO_OPTS.some(o=>o[0]===s) ? s : ''; });
   put('genero','IDENTIDADE DE GÊNERO', s=>s.toUpperCase()); put('nome_social','NOME SOCIAL');
