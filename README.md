@@ -16,8 +16,10 @@ As páginas são estáticas e funcionam inteiramente no navegador. **Nenhum dado
 ## Referências usadas nos cálculos
 
 - **IMC/idade:** WHO Child Growth Standards 2006 (0–5 anos) e WHO Growth Reference 2007 (5–19 anos), tabelas LMS oficiais da OMS. Classificação pelos pontos de corte da OMS adotados pelo Ministério da Saúde (SISVAN).
+- **Estatura/idade** (ficha ESJ)**:** mesmas referências da OMS (2006 e 2007), com classificação do SISVAN.
 - **Pressão arterial:** SBP 2019, *Hipertensão arterial na infância e adolescência* (adaptado de Flynn et al., AAP 2017).
-- **SLEDAI-2K.**
+- **SLEDAI-2K** (ficha LESp).
+- **Esclerose sistêmica juvenil:** critérios ACR/EULAR 2013 (van den Hoogen et al.); Rodnan modificado (17 áreas, 0–51); J4S (La Torre et al., 2012).
 
 ## Aviso
 
