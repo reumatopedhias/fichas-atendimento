@@ -129,6 +129,10 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog textarea{min-height:300px;font-family:var(--mono);font-size:12px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 [hidden]{display:none!important}
+.rodfotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}
+.rodfotos figure{margin:0}
+.rodfotos img{display:block;width:100%;aspect-ratio:3.28;object-fit:cover;object-position:top;border-radius:6px} /* corta a legenda em inglês embutida */
+.rodfotos figcaption{font-size:12px;color:var(--muted);margin-top:3px}
 .medmenu{position:absolute;z-index:15;left:4px;top:100%;min-width:260px;max-height:240px;overflow:auto;background:var(--card);border:1px solid var(--accent);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:13px}
 .medmenu div{padding:5px 10px;cursor:pointer}
 .medmenu div:hover,.medmenu div.on{background:var(--accent-soft)}
@@ -347,6 +351,14 @@ table.rodnan .seg button:first-of-type{border-left:0}
       <summary>Preencher Rodnan — <span id="rodTot">não realizado</span></summary>
       <div class="hint" style="margin-top:8px"><b>0</b> normal ou pele atrófica · <b>1</b> leve: faz dobra com facilidade, rugas finas aceitáveis ·
         <b>2</b> moderado: dificuldade em fazer dobra, sem rugas · <b>3</b> grave: incapaz de fazer dobra</div>
+      <!-- fotos só no computador (pasta modelos/, fora do site por direitos autorais); sem elas, fica o link para o artigo -->
+      <div class="rodfotos">
+        <figure><img src="modelos/rodnan/grau0.jpg" alt="Grau 0: rugas finas, sem espessamento" onerror="this.closest('.rodfotos').hidden=true"><figcaption><b>0</b> — rugas finas, sem espessamento</figcaption></figure>
+        <figure><img src="modelos/rodnan/grau1.jpg" alt="Grau 1: espessamento leve" onerror="this.closest('.rodfotos').hidden=true"><figcaption><b>1</b> — leve: faz a dobra com facilidade</figcaption></figure>
+        <figure><img src="modelos/rodnan/grau2.jpg" alt="Grau 2: espessamento moderado" onerror="this.closest('.rodfotos').hidden=true"><figcaption><b>2</b> — moderado: dificuldade na dobra, sem rugas finas</figcaption></figure>
+        <figure><img src="modelos/rodnan/grau3.jpg" alt="Grau 3: espessamento grave" onerror="this.closest('.rodfotos').hidden=true"><figcaption><b>3</b> — grave: não faz a dobra</figcaption></figure>
+      </div>
+      <div class="hint">Fotos de cada grau: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5431585/" target="_blank" rel="noopener" style="color:var(--accent)">Khanna et al., J Scleroderma Relat Disord 2017, figura 3 ↗</a></div>
       <table class="rodnan"><thead><tr><th></th><th>Direita</th><th>Esquerda</th></tr></thead><tbody id="rodnan"></tbody></table>
       <button type="button" class="small" id="btnRodZero" style="margin-top:6px">Áreas restantes = 0</button>
     </details>
@@ -489,7 +501,7 @@ const EXAME = [
 
 /* campos que só aparecem quando o item está (+): chave do item → [chave do campo, rótulo na tela, texto na evolução, campo longo?] */
 const EXTRAS = {
-  q_ulcera_digital: [['x_ulceras','nº de úlceras ativas','Nº DE ÚLCERAS ATIVAS: ']],
+  e_pele_ulcera: [['x_ulceras','nº de úlceras ativas','Nº DE ÚLCERAS ATIVAS: ']],
   e_face_microstomia: [['x_interincisal','abertura interincisal (cm)','ABERTURA INTERINCISAL (CM): ']],
   e_maos_mao_em_garra: [['x_polpa_d','polpa-palma D (cm)','DISTÂNCIA POLPA-PALMA D (CM): '],['x_polpa_e','polpa-palma E (cm)','DISTÂNCIA POLPA-PALMA E (CM): ']],
   e_musc_contratura_articular: [['x_contratura','articulações e graus','',true]],
