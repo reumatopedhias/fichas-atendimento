@@ -318,7 +318,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 
 <dialog id="dlgImport">
   <h3 style="margin:0 0 6px">Importar consulta anterior</h3>
-  <div class="hint">Cole aqui a evolução anterior gerada por esta ficha. Serão reaproveitados: identificação, diagnóstico, painel de autoimunidade, histórico e lista de medicações (nome, início e dose).</div>
+  <div class="hint">Cole aqui a evolução anterior gerada por esta ficha. Serão reaproveitados: identificação, diagnóstico, painel de autoimunidade, histórico e lista de medicações (nome, início e dose). <b>O que já estiver preenchido na ficha será substituído.</b></div>
   <textarea id="importText"></textarea>
   <div class="row">
     <button type="button" id="importCancel">Cancelar</button>
@@ -808,6 +808,10 @@ function grab(text, label){
 const unmark = s => { s=(s||'').trim(); return s==='(+)'?'+':s==='(-)'?'-':/^\((NR|N[ÃA]O REALIZADO)\)$/i.test(s)?'NR':''; };
 function doImport(raw){
   const T = raw.replace(/\r/g,'');
+  /* só limpa a ficha se o texto for reconhecido */
+  if(!/EM USO DE[ ]*:/i.test(T) && !['PRONTUÁRIO','DATA DE NASCIMENTO','FAN','COMORBIDADES'].some(l=>grab(T,l)!==null)){ toast('Nada reconhecido. O texto foi gerado por esta ficha?'); return false; }
+  const manter = ['data_consulta','residente','staff'].map(k=>[k,v(k)]);
+  resetAll(); manter.forEach(([k,x])=>setv(k,x));   /* evita misturar com dados de outro paciente */
   let n = 0;
   const put = (k,label,fn=x=>x) => { const g=grab(T,label); if(g!==null && g!==''){ setv(k, fn(g)); n++; } };
   put('primeiro','DATA DO PRIMEIRO ATENDIMENTO', brToIso); put('prontuario','PRONTUÁRIO');
@@ -847,10 +851,11 @@ function doImport(raw){
   if(found.length){ $('#medsBody').innerHTML=''; found.forEach(addMed); n+=found.length; }
   changed();
   toast(n ? `Importado ✓ — ${found.length} medicação(ões). Confira os dados e atualize o que mudou.` : 'Nada reconhecido. O texto foi gerado por esta ficha?');
+  return true;
 }
 $('#btnImport').addEventListener('click',()=>{ $('#importText').value=''; $('#dlgImport').showModal(); $('#importText').focus(); });
 $('#importCancel').addEventListener('click',()=>$('#dlgImport').close());
-$('#importOk').addEventListener('click',()=>{ doImport($('#importText').value); $('#dlgImport').close(); });
+$('#importOk').addEventListener('click',()=>{ if(doImport($('#importText').value)) $('#dlgImport').close(); });
 
 resetAll();
 </script>
