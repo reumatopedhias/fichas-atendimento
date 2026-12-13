@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ficha SAD</title>
+<title>Ficha Dor Crônica</title>
 <style>
 :root{
   --bg:#f4f5f7; --card:#ffffff; --ink:#1d2330; --muted:#647086; --line:#dde1e8;
@@ -92,6 +92,12 @@ h3.sub{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--
 .extra{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--pos)}
 .extra input{width:110px;padding:2px 8px;font-size:13px}
 .extra input.longo{width:230px}
+/* tratamento não farmacológico: fazer é bom → (+) verde, (−) vermelho */
+#naofarm .tri[data-value="+"]{border-color:var(--neg);background:var(--neg-soft)}
+#naofarm .tri[data-value="+"] button[data-v="+"]{background:var(--neg);color:#fff}
+#naofarm .tri[data-value="-"]{border-color:var(--pos);background:var(--pos-soft)}
+#naofarm .tri[data-value="-"] button[data-v="-"]{background:var(--pos);color:#fff}
+#naofarm .extra{color:var(--neg)}
 [hidden]{display:none!important}
 
 /* pendências */
@@ -154,7 +160,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 
 <header class="top">
   <a href="In%C3%ADcio.html" class="voltar" title="Voltar à lista de fichas">← Início</a>
-  <h1>Evolução — Síndrome de Amplificação Dolorosa (Dor Crônica)
+  <h1>Evolução — Dor Crônica
     <small>Unidade de Reumatologia Pediátrica · nada é salvo: ao fechar a página, os dados somem</small></h1>
   <button type="button" id="btnImport" title="Cole a evolução anterior para reaproveitar identificação, diagnóstico e medicações">↧ Importar consulta anterior</button>
   <button type="button" id="btnNova">Nova consulta</button>
@@ -343,7 +349,7 @@ const SBP_PA={MASCULINO:{1:{H:[77.2,78.3,80.2,82.4,84.6,86.7,87.9,77.2,78.3,80.2
 
 /* ===================== CONFIGURAÇÃO DA FICHA (SAD / DOR CRÔNICA) ===================== */
 const CAB = 'UNIDADE DE REUMATOLOGIA PEDIÁTRICA - AMBULATÓRIO DE DOR CRÔNICA';
-const MEDICOS = 'MÉDICOS RESPONSÁVEIS: DR. CARLOS NOBRE / DR. MARCO FELIPE / DRA. MIRIA CAVALCANTE / DRA. LUIZA VARÃO / DR. FRANCISCO AFRANIO / DR. VITOR CAVALCANTE';
+const MEDICOS = 'MÉDICOS RESPONSÁVEIS: DR. CARLOS NOBRE / DR. MARCO FELIPE / DRA. MIRIA CAVALCANTE / DRA. LUIZA VARÃO / DR. FRANCISCO AFRANIO / DR. VÍTOR TRINDADE';
 
 const TIPOS = ['FIBROMIALGIA JUVENIL','DOR RECORRENTE BENIGNA EM MEMBROS','TRANSTORNO DO ESPECTRO HIPERMÓVEL',
   'SÍNDROME DA DOR MIOFASCIAL','SÍNDROME DA DOR REGIONAL COMPLEXA'];
