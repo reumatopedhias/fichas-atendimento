@@ -41,6 +41,7 @@ section.card>h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;col
 section.card>h2 .sp{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px}
 .grid.wide{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+[hidden]{display:none!important}
 label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
 label.f.full{grid-column:1/-1}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);
@@ -217,6 +218,12 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
         <select data-k="vacina"><option value="">—</option><option>ATUALIZADO</option><option>NÃO ATUALIZADO</option></select></label>
       <label class="f">Checado em<input data-k="vacina_data" placeholder="mm/aaaa"></label>
     </div>
+    <div class="hint" style="margin-top:12px"><b>Medicações anteriores</b> — já suspensas, com o motivo da suspensão.</div>
+    <table class="meds">
+      <thead><tr><th>Medicação</th><th>Período</th><th>Motivo da suspensão</th><th></th></tr></thead>
+      <tbody id="medsAntBody"></tbody>
+    </table>
+    <button type="button" class="small" id="btnAddMedAnt" style="margin-top:6px">+ medicação anterior</button>
   </section>
 
   <section class="card">
@@ -253,6 +260,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
     </div>
     <div class="hint" style="margin-top:10px">Queixas clínicas — <b>+</b> presente, <b>−</b> ausente (clique de novo para desmarcar). O campo ao lado é para detalhar.</div>
     <div id="queixas"></div>
+    <label class="f full" style="margin-top:8px">Outras queixas clínicas<textarea data-k="q_outros" style="min-height:44px"></textarea></label>
   </section>
 
   <section class="card">
@@ -509,6 +517,44 @@ const meds = () => $$('#medsBody tr').map(tr=>{
   return {tr, nome:g('nome'), di:g('di'), dose:g('dose'), ea:g('ea'), ad:g('ad')};
 }).filter(m=>m.nome);
 
+/* medicações anteriores (suspensas): o campo "qual" só aparece e só sai no texto com EFEITO ADVERSO */
+const MOTIVOS = ['FALHA PRIMÁRIA','FALHA SECUNDÁRIA','INTOLERÂNCIA','EFEITO ADVERSO','REMISSÃO','TÉRMINO DO TRATAMENTO'];
+function addMedAnt(m={}){
+  const tr = el('tr');
+  tr.innerHTML = `<td style="position:relative"><input list="medList" data-m="nome" placeholder="medicação"></td>
+    <td><input data-m="per" placeholder="ex.: 03/2022 a 08/2023"></td>
+    <td><select data-m="mot"><option value="">—</option>${MOTIVOS.map(x=>`<option>${x}</option>`).join('')}</select>
+      <input data-m="qual" placeholder="qual efeito adverso?" style="margin-top:4px" hidden></td>
+    <td><button type="button" class="small" title="remover">✕</button></td>`;
+  const c = k => tr.querySelector(`[data-m="${k}"]`);
+  const mostra = () => { c('qual').hidden = c('mot').value!=='EFEITO ADVERSO'; };
+  ['nome','per','mot','qual'].forEach(k=>{ if(m[k]) c(k).value = m[k]; });
+  c('mot').addEventListener('change', mostra); mostra();
+  tr.querySelector('button').addEventListener('click',()=>{ tr.remove(); changed(); });
+  $('#medsAntBody').append(tr);
+}
+$('#btnAddMedAnt').addEventListener('click',()=>{ addMedAnt(); $('#medsAntBody tr:last-child input').focus(); });
+function medsAntLinhas(){
+  const L = $$('#medsAntBody tr').map(tr=>{
+    const g = k => tr.querySelector(`[data-m="${k}"]`).value.trim().replace(/[|]/g,'/');
+    if(!g('nome')) return '';
+    const mot = g('mot') + (g('mot')==='EFEITO ADVERSO' && g('qual') ? ' - '+g('qual') : '');
+    return `    >> ${g('nome')} (PERÍODO: ${g('per').replace(/[()]/g,'')||'—'}): ${mot}`;
+  }).filter(Boolean);
+  return ['- MEDICAÇÕES ANTERIORES: ', ...L];
+}
+function importaMedsAnt(T){
+  const lines = T.split('\n'), start = lines.findIndex(l=>/MEDICA[ÇC][ÕO]ES ANTERIORES\s*:/i.test(l)), found = [];
+  if(start<0) return;
+  for(let i=start+1;i<lines.length;i++){
+    const l = lines[i].trim(); if(!l.startsWith('>>')) break;
+    const m = l.match(/^>>\s*(.+?)\s*\(PER[ÍI]ODO:\s*([^)]*)\)\s*:\s*(.*)$/i); if(!m) continue;
+    const mot = MOTIVOS.find(x=>m[3].toUpperCase().startsWith(x)) || '';
+    found.push({nome:m[1], per:m[2].trim()==='—'?'':m[2].trim(), mot, qual:m[3].slice(mot.length).replace(/^\s*-\s*/,'').trim()});
+  }
+  if(found.length){ $('#medsAntBody').innerHTML=''; found.forEach(x=>addMedAnt(x)); }
+}
+
 /* restantes negativos */
 const negRest = sel => { $$(sel+' .tri').forEach(t=>{ if(t.dataset.value==='') t.dataset.value='-'; }); changed(); };
 $('#btnQNeg').addEventListener('click',()=>negRest('#queixas'));
@@ -664,6 +710,7 @@ function buildText(){
   L.push('- ACOMPANHAMENTO MULTI: '+v('multi'));
   L.push('- CALENDÁRIO VACINAL: '+v('vacina')+(v('vacina_data')?' - CHECADO EM '+v('vacina_data'):''));
   L.push('- ACOMPANHAMENTO NA ATENÇÃO PRIMÁRIA: '+v('aps'));
+  L.push(...medsAntLinhas());
   L.push(SEP, '');
 
   const i = imc();
@@ -685,6 +732,7 @@ function buildText(){
     if(neg.length) L.push('>> NEGA: '+neg.join(', '));
   }
   if(!qlines.length && !(resumido && $$('#queixas .tri').some(t=>triVal(t)==='-'))) L.push('>> ');
+  if(!resumido || v('q_outros')) L.push('>> OUTRAS QUEIXAS CLÍNICAS: '+v('q_outros'));
   L.push(SEP, '');
 
   L.push('- EXAME FÍSICO:');
@@ -792,7 +840,7 @@ function resetAll(){
   $$('.seg input').forEach(i=>i.value='');
   $$('.tri').forEach(t=>t.dataset.value='');
   $$('[data-sl]').forEach(c=>c.checked=false); calcSledai(); sledaiDesc=''; setv('sledai',''); setv('sledai_cli','');
-  $('#medsBody').innerHTML=''; addMed(); addMed(); addMed();
+  $('#medsBody').innerHTML=''; addMed(); addMed(); addMed(); $('#medsAntBody').innerHTML=''; addMedAnt();
   setv('data_consulta', new Date().toLocaleDateString('sv-SE'));
   form.classList.remove('show-pend'); lastPaAuto = '';
   try { setv('residente', localStorage.getItem('fichaLES_residente')||''); setv('staff', localStorage.getItem('fichaLES_staff')||''); } catch(e){}
@@ -840,6 +888,7 @@ function doImport(raw){
       else part.split(',').map(s=>s.trim().toUpperCase()).forEach(it=>{ const c=$$('[data-manif]').find(c=>c.dataset.manif===it); if(c) c.checked=true; });
     });
   }
+  importaMedsAnt(T);
   /* medicações: linhas ">> NOME (DI: x): dose | ..." após "EM USO DE:" */
   const lines = T.split('\n'); const start = lines.findIndex(l=>/EM USO DE\s*:/i.test(l));
   const found = [];

@@ -285,6 +285,12 @@ table.rodnan .seg button:first-of-type{border-left:0}
         <select data-k="vacina"><option value="">—</option><option>ATUALIZADO</option><option>NÃO ATUALIZADO</option></select></label>
       <label class="f">Checado em<input data-k="vacina_data" data-mes placeholder="mm/aaaa"></label>
     </div>
+    <div class="hint" style="margin-top:12px"><b>Medicações anteriores</b> — já suspensas, com o motivo da suspensão.</div>
+    <table class="meds">
+      <thead><tr><th>Medicação</th><th>Período</th><th>Motivo da suspensão</th><th></th></tr></thead>
+      <tbody id="medsAntBody"></tbody>
+    </table>
+    <button type="button" class="small" id="btnAddMedAnt" style="margin-top:6px">+ medicação anterior</button>
   </section>
 
   <section class="card">
@@ -693,6 +699,44 @@ const meds = () => $$('#medsBody tr').map(tr=>{
   return {tr, nome:g('nome'), di:g('di'), dose:g('dose'), ea:g('ea'), ad:g('ad')};
 }).filter(m=>m.nome);
 
+/* medicações anteriores (suspensas): o campo "qual" só aparece e só sai no texto com EFEITO ADVERSO */
+const MOTIVOS = ['FALHA PRIMÁRIA','FALHA SECUNDÁRIA','INTOLERÂNCIA','EFEITO ADVERSO','REMISSÃO','TÉRMINO DO TRATAMENTO'];
+function addMedAnt(m={}){
+  const tr = el('tr');
+  tr.innerHTML = `<td style="position:relative"><input data-m="nome" placeholder="clique para escolher" autocomplete="off"></td>
+    <td><input data-m="per" placeholder="ex.: 03/2022 a 08/2023"></td>
+    <td><select data-m="mot"><option value="">—</option>${MOTIVOS.map(x=>`<option>${x}</option>`).join('')}</select>
+      <input data-m="qual" placeholder="qual efeito adverso?" style="margin-top:4px" hidden></td>
+    <td><button type="button" class="small" title="remover">✕</button></td>`;
+  const c = k => tr.querySelector(`[data-m="${k}"]`);
+  const mostra = () => { c('qual').hidden = c('mot').value!=='EFEITO ADVERSO'; };
+  ['nome','per','mot','qual'].forEach(k=>{ if(m[k]) c(k).value = m[k]; });
+  c('mot').addEventListener('change', mostra); mostra();
+  tr.querySelector('button').addEventListener('click',()=>{ tr.remove(); changed(); });
+  $('#medsAntBody').append(tr);
+}
+$('#btnAddMedAnt').addEventListener('click',()=>{ addMedAnt(); $('#medsAntBody tr:last-child input').focus(); });
+function medsAntLinhas(){
+  const L = $$('#medsAntBody tr').map(tr=>{
+    const g = k => tr.querySelector(`[data-m="${k}"]`).value.trim().replace(/[|]/g,'/');
+    if(!g('nome')) return '';
+    const mot = g('mot') + (g('mot')==='EFEITO ADVERSO' && g('qual') ? ' - '+g('qual') : '');
+    return `    >> ${g('nome')} (PERÍODO: ${g('per').replace(/[()]/g,'')||'—'}): ${mot}`;
+  }).filter(Boolean);
+  return ['- MEDICAÇÕES ANTERIORES: ', ...L];
+}
+function importaMedsAnt(T){
+  const lines = T.split('\n'), start = lines.findIndex(l=>/MEDICA[ÇC][ÕO]ES ANTERIORES\s*:/i.test(l)), found = [];
+  if(start<0) return;
+  for(let i=start+1;i<lines.length;i++){
+    const l = lines[i].trim(); if(!l.startsWith('>>')) break;
+    const m = l.match(/^>>\s*(.+?)\s*\(PER[ÍI]ODO:\s*([^)]*)\)\s*:\s*(.*)$/i); if(!m) continue;
+    const mot = MOTIVOS.find(x=>m[3].toUpperCase().startsWith(x)) || '';
+    found.push({nome:m[1], per:m[2].trim()==='—'?'':m[2].trim(), mot, qual:m[3].slice(mot.length).replace(/^\s*-\s*/,'').trim()});
+  }
+  if(found.length){ $('#medsAntBody').innerHTML=''; found.forEach(x=>addMedAnt(x)); }
+}
+
 /* lista de medicações: abre ao clicar, filtra ao digitar, aceita texto livre (não depende da lista nativa do navegador) */
 const MEDS_OPC = $$('#medList option').map(o=>o.textContent);
 const semAcento = s => s.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
@@ -706,11 +750,11 @@ function abreMenu(inp, filtrar){
   inp.parentElement.append(menu); menuInp = inp; menu.hidden = false; menu.scrollTop = 0;
 }
 function escolheMed(o){ menuInp.value = o.textContent; fechaMenu(); changed(); }
-$('#medsBody').addEventListener('click', e=>{ if(e.target.matches('[data-m="nome"]')) abreMenu(e.target, false); });
-$('#medsBody').addEventListener('input', e=>{ if(e.target.matches('[data-m="nome"]')) abreMenu(e.target, true); });
-$('#medsBody').addEventListener('focusout', e=>{ if(e.target===menuInp) fechaMenu(); });
+form.addEventListener('click', e=>{ if(e.target.matches('[data-m="nome"]')) abreMenu(e.target, false); });
+form.addEventListener('input', e=>{ if(e.target.matches('[data-m="nome"]')) abreMenu(e.target, true); });
+form.addEventListener('focusout', e=>{ if(e.target===menuInp) fechaMenu(); });
 menu.addEventListener('mousedown', e=>{ e.preventDefault(); const o=e.target.closest('[role=option]'); if(o) escolheMed(o); });
-$('#medsBody').addEventListener('keydown', e=>{
+form.addEventListener('keydown', e=>{
   if(!e.target.matches('[data-m="nome"]')) return;
   if(menu.hidden){ if(e.key==='ArrowDown'){ e.preventDefault(); abreMenu(e.target, false); } return; }
   const O=[...menu.children], i=O.findIndex(o=>o.classList.contains('on'));
@@ -943,6 +987,7 @@ function buildText(){
   L.push('- ACOMPANHAMENTO MULTI: '+v('multi'));
   L.push('- CALENDÁRIO VACINAL: '+v('vacina')+(v('vacina_data')?' - CHECADO EM '+v('vacina_data'):''));
   L.push('- ACOMPANHAMENTO NA ATENÇÃO PRIMÁRIA: '+v('aps'));
+  L.push(...medsAntLinhas());
   L.push(SEP, '');
 
   const i = imc();
@@ -1091,7 +1136,7 @@ function resetAll(){
   $$('.tri').forEach(t=>t.dataset.value='');
   j4sDesc=''; j4sAuto=false; $('#j4sTot').textContent='—';
   $$('details.helper').forEach(d=>d.open=false);
-  $('#medsBody').innerHTML=''; addMed(); addMed(); addMed();
+  $('#medsBody').innerHTML=''; addMed(); addMed(); addMed(); $('#medsAntBody').innerHTML=''; addMedAnt();
   setv('data_consulta', new Date().toLocaleDateString('sv-SE'));
   form.classList.remove('show-pend'); lastPaAuto = '';
   try { setv('residente', localStorage.getItem('fichaES_residente')||''); setv('staff', localStorage.getItem('fichaES_staff')||''); } catch(e){}
@@ -1150,6 +1195,7 @@ function doImport(raw){
     const a=(grab(T,at)||'').match(/^(\d+(?:[.,]\d+)?)/), b=(grab(T,an)||'').match(/^(\d+(?:[.,]\d+)?)(?:\s*\((\d{2}\/\d{4})\))?/);
     if(a){ setv(k+'_ant',a[1]); setv(k+'_ant_data',mes(mc)); } else if(b){ setv(k+'_ant',b[1]); setv(k+'_ant_data',b[2]||''); }
   });
+  importaMedsAnt(T);
   /* medicações: linhas ">> NOME (DI: x): dose | ..." após "EM USO DE:" */
   const lines = T.split('\n'), start = lines.findIndex(l=>/EM USO DE\s*:/i.test(l)), found = [];
   for(let i=start+1;i<lines.length;i++){
