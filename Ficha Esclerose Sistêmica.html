@@ -141,6 +141,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .extra{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--pos)}
 .extra input{width:110px;padding:2px 8px;font-size:13px}
 .extra input.longo{width:230px}
+.par{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%}
 .chk .w{font-weight:700;color:var(--muted);margin-left:2px}
 .chk.auto{cursor:default;opacity:.75}
 .chk.auto.on{background:var(--accent-soft);border-color:var(--accent);opacity:1}
@@ -322,13 +323,13 @@ table.rodnan .seg button:first-of-type{border-left:0}
 
   <section class="card">
     <h2>Consulta atual — anamnese <span class="sp"></span>
-      <button type="button" class="small" id="btnQNeg" title="Marca como (−) todos os itens ainda sem resposta">Restantes negativos</button></h2>
+      <button type="button" class="small" id="btnQNeg" title="Marca como (−) todos os itens ainda sem resposta, menos atividade sexual e contracepção, que precisam ser perguntadas">Restantes negativos</button></h2>
     <div class="grid">
       <label class="f">Atividade física regular?<select data-k="ativ_fisica"><option value="">—</option><option>SIM</option><option>NÃO</option></select></label>
       <label class="f" id="ativQualBox" hidden>Qual atividade? (tipo e frequência)<input data-k="ativ_fisica_qual" placeholder="ex.: futebol 3x/semana"></label>
       <label class="f">Dieta adequada?<select data-k="dieta"><option value="">—</option><option>SIM</option><option>NÃO</option></select></label>
     </div>
-    <div class="hint" style="margin-top:10px">Queixas clínicas — <b>+</b> presente, <b>−</b> ausente (clique de novo para desmarcar). O campo ao lado é para detalhar.</div>
+    <div class="hint" style="margin-top:10px">Queixas clínicas — <b>+</b> presente, <b>−</b> ausente (clique de novo para desmarcar). Ao marcar +, abre um campo ao lado para detalhar.</div>
     <div id="queixas"></div>
     <label class="f full" style="margin-top:8px">Outros sintomas desde a última consulta<textarea data-k="q_outros" style="min-height:44px"></textarea></label>
   </section>
@@ -416,8 +417,8 @@ table.rodnan .seg button:first-of-type{border-left:0}
   <div class="box pendbox" id="pendBox"></div>
   <div class="box out">
     <div class="opts">
-      <label><input type="radio" name="fmt" value="completo" checked> Completo</label>
-      <label><input type="radio" name="fmt" value="resumido"> Só alterações</label>
+      <label><input type="radio" name="fmt" value="completo"> Completo</label>
+      <label><input type="radio" name="fmt" value="resumido" checked> Só alterações</label>
       <label><input type="checkbox" id="optUpper" checked> MAIÚSCULAS</label>
     </div>
     <pre id="preview"></pre>
@@ -607,10 +608,23 @@ function appendTri(box, key, it){
     const l = el('label',{class:'extra','data-extra':key,hidden:''}); l.append(document.createTextNode(label), el('input',{'data-k':k,class:longo?'longo':''})); box.append(l);
   });
 }
+/* queixas: item e seus detalhes andam juntos; o detalhe só aparece (e só sai no texto) com o item (+) */
+function appendQueixa(box, it){
+  const key = 'q_'+slug(it), par = el('div',{class:'par'});
+  if(!EXTRAS[key]) EXTRAS[key] = [['qd_'+slug(it),'','',true]];
+  const t = triEl(key,it); if(ROXO.includes(it)) t.dataset.tone = 'roxo';
+  par.append(t);
+  EXTRAS[key].forEach(([k,label,,longo])=>{
+    const l = el('label',{class:'extra'+(label?'':' livre'),'data-extra':key,hidden:''}), i = el('input',{'data-k':k,class:longo?'longo':''});
+    if(label) l.append(document.createTextNode(label)); else { i.placeholder = 'detalhes'; i.setAttribute('aria-label','detalhes de '+it.toLowerCase()); }
+    l.append(i); par.append(l);
+  });
+  box.append(par);
+}
 QUEIXAS.forEach((items,i)=>{
   const line = el('div',{class:'tline','data-q':i}), box = el('div',{class:'items'});
-  items.forEach(it=>appendTri(box,'q_'+slug(it),it));
-  line.append(box, el('input',{class:'note',placeholder:'detalhes','data-k':'qn_'+i}));
+  items.forEach(it=>appendQueixa(box,it));
+  line.append(box);
   if(items.includes('ATIVIDADE SEXUAL')) line.append(el('div',{class:'alertmsg'},'⚠ Atividade sexual sem contracepção — orientar contracepção (atenção a medicações teratogênicas).'));
   $('#queixas').append(line);
 });
@@ -766,9 +780,9 @@ form.addEventListener('keydown', e=>{
 });
 
 /* restantes negativos */
-const negRest = sel => { $$(sel+' .tri').forEach(t=>{ if(t.dataset.value==='') t.dataset.value='-'; }); changed(); };
-$('#btnQNeg').addEventListener('click',()=>negRest('#queixas'));
-$('#btnENeg').addEventListener('click',()=>negRest('#exame'));
+const negRest = tris => { tris.forEach(t=>{ if(t.dataset.value==='') t.dataset.value='-'; }); changed(); };
+$('#btnQNeg').addEventListener('click',()=>negRest($$('#queixas .tri').filter(t=>!ROXO.includes(t.dataset.label))));
+$('#btnENeg').addEventListener('click',()=>negRest($$('#exame .tri')));
 
 $('#btnHoje').addEventListener('click', ()=>{ setv('data_consulta', new Date().toLocaleDateString('sv-SE')); changed(); });
 
@@ -787,7 +801,10 @@ function idade(){
   const a = new Date(n+'T00:00'), b = new Date(c+'T00:00'); if(b<a) return '';
   let meses = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()); if(b.getDate()<a.getDate()) meses--;
   const y = Math.floor(meses/12), m = meses%12;
-  return `${y} ANO${y===1?'':'S'} E ${m} ${m===1?'MÊS':'MESES'}`;
+  /* dias desde o último "mesversário" (nascidos no dia 29-31: vale o último dia do mês curto) */
+  const am = a.getMonth()+meses, ult = new Date(a.getFullYear(), am+1, 0).getDate();
+  const d = Math.round((b - new Date(a.getFullYear(), am, Math.min(a.getDate(), ult)))/864e5);
+  return `${y} ANO${y===1?'':'S'}, ${m} ${m===1?'MÊS':'MESES'} E ${d} DIA${d===1?'':'S'}`;
 }
 function imcNum(){
   const p=num(v('peso')), a=num(v('altura'))/100; return (p>0&&a>0) ? p/(a*a) : NaN;
@@ -954,6 +971,24 @@ function exameLinhas(){
   return R;
 }
 
+/* exame no formato "só alterações": achados na primeira linha, negativos na linha de baixo */
+function exameResumido(achados, txt, neg){
+  const cima = [achados, txt].filter(Boolean).join('. '), sem = neg.length ? 'SEM: '+neg.join(', ') : '';
+  return cima && sem ? cima+'\n     '+sem : cima+sem;
+}
+
+/* itens sem resposta: saem por extenso, para quem lê não supor que eram negativos */
+function queixasNA(tris){
+  const un = tris.filter(t=>!triVal(t));
+  return !un.length ? [] : ['>> NÃO AVALIADO: '+(un.length===tris.length ? 'TODAS AS QUEIXAS' : un.map(t=>t.dataset.label).join(', '))];
+}
+/* no exame: sistema sem nenhum item marcado e sem descrição = NÃO AVALIADO; só com descrição, vale a descrição */
+function exameNA(out, tris, txt){
+  const un = tris.filter(t=>!triVal(t));
+  const na = un.length===tris.length ? (txt ? '' : 'NÃO AVALIADO') : un.length ? 'NÃO AVALIADO: '+un.map(t=>t.dataset.label).join(', ') : '';
+  return out && na ? out+'\n     '+na : out+na;
+}
+
 function buildText(){
   const resumido = document.querySelector('[name=fmt]:checked').value==='resumido';
   const L = [];
@@ -1002,12 +1037,13 @@ function buildText(){
   L.push('CONSULTA ATUAL:');
   L.push('- '+join('ATIVIDADE FÍSICA REGULAR? '+v('ativ_fisica')+(v('ativ_fisica')==='SIM'&&v('ativ_fisica_qual')?' ('+v('ativ_fisica_qual')+')':''), 'DIETA ADEQUADA? '+v('dieta')));
   L.push('- QUEIXAS CLÍNICAS:');
-  const q = $$('#queixas .tline').map(line=>triLine($$('.tri',line), v('qn_'+line.dataset.q), resumido)).filter(Boolean);
+  const q = $$('#queixas .tline').map(line=>triLine($$('.tri',line), '', resumido)).filter(Boolean);
   if(resumido){
     const neg = $$('#queixas .tri').filter(t=>triVal(t)==='-').map(t=>t.dataset.label);
     if(neg.length) q.push('NEGA: '+neg.join(', '));
   }
-  (q.length?q:['']).forEach(x=>L.push('>> '+x));
+  q.forEach(x=>L.push('>> '+x));
+  L.push(...queixasNA($$('#queixas .tri')));
   if(v('q_outros')) L.push('>> OUTROS SINTOMAS: '+v('q_outros'));
   L.push(SEP, '');
 
@@ -1016,7 +1052,7 @@ function buildText(){
   EXAME.forEach(s=>{
     const tris = $$('.tri',$(`[data-sys="${s.k}"]`)), txt = v('ef_'+s.k);
     const neg = resumido ? tris.filter(t=>triVal(t)==='-').map(t=>t.dataset.label) : [];
-    L.push(`>> ${s.label}: ` + [triLine(tris,'',resumido), txt, neg.length?'SEM: '+neg.join(', '):''].filter(Boolean).join('. '));
+    L.push(`>> ${s.label}: ` + exameNA(exameResumido(triLine(tris,'',resumido), txt, neg), tris, txt));
   });
   L.push('>> OUTRAS ALTERAÇÕES: '+v('ef_outras'), '');
 
@@ -1058,7 +1094,7 @@ function pendencias(){
       if(tris.length) P.push({label:`${s.label}: ${tris.length} sem resposta`, node:tris[0]});
     } else if(!v('ef_'+s.k)) add(s.label, fld('ef_'+s.k));
   });
-  $$('.extra').filter(x=>!x.hidden).forEach(x=>{ const i=x.querySelector('input'); if(!i.value.trim()) add('Detalhar: '+x.textContent.trim(), i); });
+  $$('.extra:not(.livre)').filter(x=>!x.hidden).forEach(x=>{ const i=x.querySelector('input'); if(!i.value.trim()) add('Detalhar: '+x.textContent.trim(), i); });
   const r = rodnan(); if(r.n && !r.completo) add(`Rodnan incompleto: ${r.n} de 17 áreas`, $('#rodnanBox'));
   if(!v('situacao')) add('Situação da doença', $('#sitBox .seg'));
   meds().forEach(m=>{ if(!m.ad) add(`Adesão — ${m.nome}`, m.tr.querySelector('[data-m="ad"]')); });

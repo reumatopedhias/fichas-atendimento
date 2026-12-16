@@ -247,7 +247,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 
   <section class="card">
     <h2>Consulta atual — anamnese <span class="sp"></span>
-      <button type="button" class="small" id="btnQNeg" title="Marca como (−) todos os itens ainda sem resposta (a linha de dor complexa regional só entra se esse diagnóstico estiver marcado)">Restantes negativos</button></h2>
+      <button type="button" class="small" id="btnQNeg" title="Marca como (−) todos os itens ainda sem resposta, menos atividade sexual e contracepção, que precisam ser perguntadas (a linha de dor complexa regional só entra se esse diagnóstico estiver marcado)">Restantes negativos</button></h2>
     <div class="hint">Queixas — <b>+</b> presente, <b>−</b> ausente (clique de novo para desmarcar). O campo ao lado é para detalhar.</div>
     <div id="queixas"></div>
     <label class="f full" style="margin-top:8px">Aspectos biopsicossociais<textarea data-k="biopsicossocial" style="min-height:60px" placeholder="escola, família, sono, telas, eventos estressores…"></textarea></label>
@@ -321,8 +321,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
   <div class="box pendbox" id="pendBox"></div>
   <div class="box out">
     <div class="opts">
-      <label><input type="radio" name="fmt" value="completo" checked> Completo</label>
-      <label><input type="radio" name="fmt" value="resumido"> Só alterações</label>
+      <label><input type="radio" name="fmt" value="completo"> Completo</label>
+      <label><input type="radio" name="fmt" value="resumido" checked> Só alterações</label>
       <label><input type="checkbox" id="optUpper" checked> MAIÚSCULAS</label>
     </div>
     <pre id="preview"></pre>
@@ -673,7 +673,7 @@ form.addEventListener('keydown', e=>{
 /* restantes negativos (a linha de dor complexa regional só entra com esse diagnóstico marcado) */
 const queixaTris = () => $$('#queixas .tline[data-q]').filter(l=>!l.dataset.sdrc || sdrcOn()).flatMap(l=>$$('.tri',l));
 const negRest = tris => { tris.forEach(t=>{ if(t.dataset.value==='') t.dataset.value='-'; }); changed(); };
-$('#btnQNeg').addEventListener('click',()=>negRest(queixaTris()));
+$('#btnQNeg').addEventListener('click',()=>negRest(queixaTris().filter(t=>!ROXO.includes(t.dataset.label))));
 $('#btnENeg').addEventListener('click',()=>negRest($$('#exame .tri')));
 $('#btnNNeg').addEventListener('click',()=>negRest($$('#naofarm .tri')));
 
@@ -694,7 +694,10 @@ function idade(){
   const a = new Date(n+'T00:00'), b = new Date(c+'T00:00'); if(b<a) return '';
   let meses = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()); if(b.getDate()<a.getDate()) meses--;
   const y = Math.floor(meses/12), m = meses%12;
-  return `${y} ANO${y===1?'':'S'} E ${m} ${m===1?'MÊS':'MESES'}`;
+  /* dias desde o último "mesversário" (nascidos no dia 29-31: vale o último dia do mês curto) */
+  const am = a.getMonth()+meses, ult = new Date(a.getFullYear(), am+1, 0).getDate();
+  const d = Math.round((b - new Date(a.getFullYear(), am, Math.min(a.getDate(), ult)))/864e5);
+  return `${y} ANO${y===1?'':'S'}, ${m} ${m===1?'MÊS':'MESES'} E ${d} DIA${d===1?'':'S'}`;
 }
 function imcNum(){
   const p=num(v('peso')), a=num(v('altura'))/100; return (p>0&&a>0) ? p/(a*a) : NaN;
@@ -792,6 +795,24 @@ function triLine(tris, note, resumido){
   return parts.join(' / ') + (note ? (parts.length?': ':'') + note : '');
 }
 
+/* exame no formato "só alterações": achados na primeira linha, negativos na linha de baixo */
+function exameResumido(achados, txt, neg){
+  const cima = [achados, txt].filter(Boolean).join('. '), sem = neg.length ? 'SEM: '+neg.join(', ') : '';
+  return cima && sem ? cima+'\n     '+sem : cima+sem;
+}
+
+/* itens sem resposta: saem por extenso, para quem lê não supor que eram negativos */
+function queixasNA(tris){
+  const un = tris.filter(t=>!triVal(t));
+  return !un.length ? [] : ['>> NÃO AVALIADO: '+(un.length===tris.length ? 'TODAS AS QUEIXAS' : un.map(t=>t.dataset.label).join(', '))];
+}
+/* no exame: sistema sem nenhum item marcado e sem descrição = NÃO AVALIADO; só com descrição, vale a descrição */
+function exameNA(out, tris, txt){
+  const un = tris.filter(t=>!triVal(t));
+  const na = un.length===tris.length ? (txt ? '' : 'NÃO AVALIADO') : un.length ? 'NÃO AVALIADO: '+un.map(t=>t.dataset.label).join(', ') : '';
+  return out && na ? out+'\n     '+na : out+na;
+}
+
 function buildText(){
   const resumido = document.querySelector('[name=fmt]:checked').value==='resumido';
   const L = [];
@@ -840,6 +861,7 @@ function buildText(){
     L.push('>> '+(q.pre ? q.pre+': ' : '')+txt);
   });
   if(resumido && neg.length) L.push('>> NEGA: '+neg.join(', '));
+  L.push(...queixasNA(queixaTris()));
   if(!resumido || v('biopsicossocial')) L.push('>> ASPECTOS BIOPSICOSSOCIAIS: '+v('biopsicossocial'));
   if(!resumido || v('q_outros')) L.push('>> OUTROS SINTOMAS DESDE A ÚLTIMA CONSULTA: '+v('q_outros'));
   L.push('');
@@ -852,12 +874,12 @@ function buildText(){
     if(resumido){
       const pos = tris.filter(t=>triVal(t)==='+').map(t=>t.dataset.label+' (+)');
       const negs = tris.filter(t=>triVal(t)==='-').map(t=>t.dataset.label);
-      out = [pos.join(' / '), txt, negs.length?'SEM: '+negs.join(', '):''].filter(Boolean).join('. ');
+      out = exameResumido(pos.join(' / '), txt, negs);
     } else {
       const parts = tris.filter(t=>triVal(t)).map(t=>`${t.dataset.label} ${mark(triVal(t))}`).join(' / ');
       out = [parts, txt].filter(Boolean).join('. ');
     }
-    L.push(`>> ${s.label}: ${out}`);
+    L.push(`>> ${s.label}: ${exameNA(out, tris, txt)}`);
   });
   if(!resumido || v('tender') || v('trigger')) L.push('>> '+join('TENDER POINTS: '+v('tender'), 'TRIGGER POINTS: '+v('trigger')));
   if(!resumido || v('hipermob')) L.push('>> HIPERMOBILIDADE ARTICULAR (Nº/QUAIS): '+v('hipermob'));
