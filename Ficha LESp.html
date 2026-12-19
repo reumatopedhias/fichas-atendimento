@@ -136,6 +136,9 @@ dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);co
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog textarea{min-height:300px;font-family:var(--mono);font-size:12px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.medmenu{position:absolute;z-index:15;left:4px;top:100%;min-width:260px;max-height:240px;overflow:auto;background:var(--card);border:1px solid var(--accent);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:13px}
+.medmenu div{padding:5px 10px;cursor:pointer}
+.medmenu div:hover,.medmenu div.on{background:var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -521,7 +524,7 @@ fld('sledai').addEventListener('input', ()=>{ sledaiDesc=''; }); // edição man
 /* medicações */
 function addMed(m={}){
   const tr = el('tr');
-  tr.innerHTML = `<td><input list="medList" data-m="nome" placeholder="medicação"></td>
+  tr.innerHTML = `<td style="position:relative"><input data-lista="medList" data-m="nome" placeholder="medicação"></td>
     <td><input data-m="di" placeholder="mm/aaaa" style="max-width:110px"></td>
     <td><input data-m="dose" placeholder="dose / posologia"></td>
     <td><input data-m="ea" placeholder="não / qual"></td>
@@ -541,7 +544,7 @@ const meds = () => $$('#medsBody tr').map(tr=>{
 const MOTIVOS = ['FALHA PRIMÁRIA','FALHA SECUNDÁRIA','INTOLERÂNCIA','EFEITO ADVERSO','REMISSÃO','TÉRMINO DO TRATAMENTO'];
 function addMedAnt(m={}){
   const tr = el('tr');
-  tr.innerHTML = `<td style="position:relative"><input list="medList" data-m="nome" placeholder="medicação"></td>
+  tr.innerHTML = `<td style="position:relative"><input data-lista="medList" data-m="nome" placeholder="medicação"></td>
     <td><input data-m="per" placeholder="ex.: 03/2022 a 08/2023"></td>
     <td><select data-m="mot"><option value="">—</option>${MOTIVOS.map(x=>`<option>${x}</option>`).join('')}</select>
       <input data-m="qual" placeholder="qual efeito adverso?" style="margin-top:4px" hidden></td>
@@ -574,6 +577,34 @@ function importaMedsAnt(T){
   }
   if(found.length){ $('#medsAntBody').innerHTML=''; found.forEach(x=>addMedAnt(x)); }
 }
+
+/* lista de medicações: abre ao clicar, filtra ao digitar, aceita texto livre
+   (não depende da lista nativa do navegador). data-lista = id do datalist com as opções */
+const semAcento = s => s.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
+const menu = el('div',{class:'medmenu',role:'listbox',hidden:''}); let menuInp = null;
+const fechaMenu = () => { menu.hidden = true; menuInp = null; };
+function abreMenu(inp, filtrar){
+  const q = filtrar ? semAcento(inp.value.trim()) : '';
+  const ops = $$('#'+inp.dataset.lista+' option').map(x=>x.textContent).filter(x=>semAcento(x).includes(q));
+  if(!ops.length){ fechaMenu(); return; }
+  menu.innerHTML = ''; ops.forEach(x=>menu.append(el('div',{role:'option'},x)));
+  inp.parentElement.append(menu); menuInp = inp; menu.hidden = false; menu.scrollTop = 0;
+}
+function escolheOpc(x){ menuInp.value = x.textContent; fechaMenu(); changed(); }
+form.addEventListener('click', e=>{ if(e.target.matches('[data-lista]')) abreMenu(e.target, false); });
+form.addEventListener('input', e=>{ if(e.target.matches('[data-lista]')) abreMenu(e.target, true); });
+form.addEventListener('focusout', e=>{ if(e.target===menuInp) fechaMenu(); });
+menu.addEventListener('mousedown', e=>{ e.preventDefault(); const x=e.target.closest('[role=option]'); if(x) escolheOpc(x); });
+form.addEventListener('keydown', e=>{
+  if(!e.target.matches('[data-lista]')) return;
+  if(menu.hidden){ if(e.key==='ArrowDown'){ e.preventDefault(); abreMenu(e.target, false); } return; }
+  const O=[...menu.children], i=O.findIndex(x=>x.classList.contains('on'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault(); const n = e.key==='ArrowDown' ? Math.min(i+1,O.length-1) : Math.max(i-1,0);
+    O.forEach((x,j)=>x.classList.toggle('on',j===n)); O[n].scrollIntoView({block:'nearest'});
+  } else if(e.key==='Enter' && i>=0){ e.preventDefault(); escolheOpc(O[i]); }
+  else if(e.key==='Escape') fechaMenu();
+});
 
 /* restantes negativos */
 const negRest = tris => { tris.forEach(t=>{ if(t.dataset.value==='') t.dataset.value='-'; }); changed(); };
