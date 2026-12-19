@@ -173,7 +173,7 @@ h3.sub{font-size:13px;margin:16px 0 4px}
       <label class="f">Interno / residente <span class="calc" id="resWarn" style="color:var(--warn)"></span><input data-k="residente" placeholder="Dr. Nome Sobrenome / Dra. Nome Sobrenome" title="Identifique-se como Dr. ou Dra."></label>
       <label class="f">Staff<input data-k="staff"></label>
       <div class="f" data-sn="raras">Ficha de raras assinada hoje?</div>
-      <label class="f">PIC (opcional)<input data-k="pic"></label>
+      <label class="f">Período interconsulta<input data-k="pic" placeholder="ex.: 3 meses" data-req="Período interconsulta"></label>
     </div>
   </section>
 
@@ -832,7 +832,7 @@ const sintomasValem = () => v('crises')!=='NÃO' || $$('#queixas .tri').some(tri
 function buildText(){
   const resumido = document.querySelector('[name=fmt]:checked').value==='resumido';
   const L = [];
-  L.push(CAB, '', MEDICOS, 'DATA DA CONSULTA: '+isoToBr(v('data_consulta'))+(v('pic')?' | PIC: '+o('pic'):''), 'FICHA DE RARAS ASSINADA HOJE: '+v('raras'), '');
+  L.push(CAB, '', MEDICOS, 'DATA DA CONSULTA: '+isoToBr(v('data_consulta'))+' | PERÍODO INTERCONSULTA: '+o('pic'), 'FICHA DE RARAS ASSINADA HOJE: '+v('raras'), '');
   L.push('IDENTIFICAÇÃO');
   L.push(join('DATA DO PRIMEIRO ATENDIMENTO: '+isoToBr(v('primeiro')),'PRONTUÁRIO HIAS: '+o('prontuario')));
   if(v('nasc')) L.push(join('DATA DE NASCIMENTO: '+isoToBr(v('nasc')), 'IDADE: '+idade()));
@@ -1030,7 +1030,7 @@ function doImport(raw){
   const put = (k,label,fn=x=>x) => { const g=grab(T,label); if(g) setv(k, fn(g)); };
   const opt = opts => s => opts.some(x=>x[0]===up(s)) ? up(s) : '';
   const sn = (k,label,det,fn=x=>x) => { const m=(grab(T,label)||'').match(/^(SIM|N[ÃA]O)(?:\s*-\s*(.*))?$/i); if(!m) return; setv(k, /^S/i.test(m[1])?'SIM':'NÃO'); if(det&&m[2]) setv(det, fn(m[2].trim())); };
-  put('pic','PIC');
+  put('pic','PIC'); put('pic','PERÍODO INTERCONSULTA');
   put('primeiro','DATA DO PRIMEIRO ATENDIMENTO', brToIso); put('prontuario','PRONTUÁRIO HIAS');
   put('nasc','DATA DE NASCIMENTO', brToIso); put('sexo','SEXO BIOLÓGICO', opt(SEXO_OPTS));
   put('genero','IDENTIDADE DE GÊNERO', up); put('nome_social','NOME SOCIAL');
