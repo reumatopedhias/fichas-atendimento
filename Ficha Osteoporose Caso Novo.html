@@ -186,7 +186,7 @@ div.f{font-size:12px;color:var(--muted)}
     <div class="cond" data-show="gc=SIM" hidden>
       <div class="f">Períodos de uso diário <span class="hint">(uma linha para cada dose diferente; se a dose foi reduzida aos poucos, uma linha para cada dose do desmame, por exemplo 40 mg por 2 meses, depois 30 mg por 1 mês, e assim por diante. Em dias alternados, use a média diária: 20 mg em dias alternados = 10 mg/dia)</span></div>
       <table class="meds">
-        <thead><tr><th>Droga</th><th>Dose (mg/dia)</th><th>Início</th><th>Término</th><th>Em uso</th><th>Dias</th><th></th></tr></thead>
+        <thead><tr><th>Droga</th><th>Dose (mg/dia)</th><th>Início</th><th>Término</th><th>Uso atual</th><th>Dias</th><th></th></tr></thead>
         <tbody id="gcBody"></tbody>
       </table>
       <button type="button" class="small" id="btnAddGc" style="margin-top:6px">+ período</button>
@@ -200,14 +200,14 @@ div.f{font-size:12px;color:var(--muted)}
         <div class="f">Dose cumulativa estimada <span class="calc" id="gcCumCalc">—</span></div>
         <label class="f">Dose cumulativa informada (outra fonte)<input data-k="gc_cum" placeholder="ex.: 3,2 g de prednisona"></label>
       </div>
-      <div class="hint" style="margin:4px 0 0">Equivalência em prednisona: prednisona = prednisolona 5 mg; metilprednisolona 4 mg; deflazacorte 6 mg; dexametasona 0,75 mg; betametasona 0,6 mg; hidrocortisona 20 mg. Use a data completa (dd/mm/aaaa) sempre que possível. Se só souber mês/ano, digite mm/aaaa: o início conta a partir do dia 1 e o término até o fim do mês, e a dose aparece como aproximada; "em uso" conta até a data da consulta. Data inválida fica em vermelho. Se houver dose informada, ela vai para o texto no lugar da estimada.</div>
+      <div class="hint" style="margin:4px 0 0">Equivalência em prednisona: prednisona = prednisolona 5 mg; metilprednisolona 4 mg; deflazacorte 6 mg; dexametasona 0,75 mg; betametasona 0,6 mg; hidrocortisona 20 mg. Use a data completa (dd/mm/aaaa) sempre que possível. Se só souber mês/ano, digite mm/aaaa: o início conta a partir do dia 1 e o término até o fim do mês, e a dose aparece como aproximada; "uso atual" conta até a data da consulta. Data inválida fica em vermelho. Se houver dose informada, ela vai para o texto no lugar da estimada.</div>
     </div>
     <datalist id="gcList"><option>PREDNISONA</option><option>PREDNISOLONA</option><option>METILPREDNISOLONA</option>
       <option>DEFLAZACORTE</option><option>DEXAMETASONA</option><option>BETAMETASONA</option><option>HIDROCORTISONA</option></datalist>
     <div class="grid" style="margin-top:10px"><div class="f" data-sn="outras">Outras medicações indutoras?</div></div>
     <div class="cond" data-show="outras=SIM" hidden>
       <table class="meds">
-        <thead><tr><th>Medicação</th><th>Uso</th><th>Início (mm/aaaa)</th><th>Término (mm/aaaa)</th><th></th></tr></thead>
+        <thead><tr><th>Medicação</th><th>Início (mm/aaaa)</th><th>Término (mm/aaaa)</th><th>Uso atual</th><th></th></tr></thead>
         <tbody id="outrasBody"></tbody>
       </table>
       <button type="button" class="small" id="btnAddOutra" style="margin-top:6px">+ medicação</button>
@@ -531,8 +531,8 @@ EXAME.forEach(it=>{
   const l=el('label',{class:'extra','data-extra':key,hidden:''}), i=el('input',{'data-k':'ed_'+slug(it),class:'longo',placeholder:'detalhes','aria-label':'detalhes de '+it.toLowerCase()});
   l.append(i); par.append(l); $('#exame').append(par);
 });
-$('#caAtualBox').append(segEl('ca_atual','',[['SIM','Em uso']]));
-$('#vdAtualBox').append(segEl('vd_atual','',[['SIM','Em uso']]));
+$('#caAtualBox').append(segEl('ca_atual','',[['SIM','Uso atual']]));
+$('#vdAtualBox').append(segEl('vd_atual','',[['SIM','Uso atual']]));
 $('#formSomaBox').append(segEl('form_soma','',SN));
 
 /* data: 6 dígitos = mm/aaaa; 8 dígitos = dd/mm/aaaa */
@@ -551,20 +551,20 @@ const dtIni = s => { let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if(m) return 
 const dtFim = s => { let m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if(m) return dataValida(+m[3],+m[2],+m[1]); m=s.match(/^(\d{2})\/(\d{4})$/); return m && +m[1]>=1 && +m[1]<=12 ? new Date(+m[2],+m[1],0) : null; };
 
 /* "em uso": o término some (o campo fica vazio e desabilitado) */
-function travaFim(inp, atual){ if(!inp.dataset.ph) inp.dataset.ph = inp.placeholder || 'mm/aaaa'; inp.disabled = atual; if(atual) inp.value=''; inp.placeholder = atual ? 'em uso' : inp.dataset.ph; }
+function travaFim(inp, atual){ if(!inp.dataset.ph) inp.dataset.ph = inp.placeholder || 'mm/aaaa'; inp.disabled = atual; if(atual) inp.value=''; inp.placeholder = atual ? 'uso atual' : inp.dataset.ph; }
 
 /* outras medicações indutoras */
 function addOutra(m={}){
   const tr = el('tr');
   tr.innerHTML = `<td style="position:relative"><input data-lista="indList" data-m="nome" placeholder="medicação"></td>
-    <td><select data-m="uso"><option value="">—</option><option>PRÉVIO</option><option>ATUAL</option></select></td>
-    <td><input data-m="ini" placeholder="mm/aaaa"></td>
-    <td><input data-m="fim" placeholder="mm/aaaa"></td>
+    <td><input data-m="ini" placeholder="início (mm/aaaa)"></td>
+    <td><input data-m="fim" placeholder="término (mm/aaaa)"></td>
+    <td><input type="checkbox" data-m="atual" style="width:auto;margin-top:9px" title="uso atual" aria-label="uso atual"></td>
     <td><button type="button" class="small" title="remover">✕</button></td>`;
-  Object.entries(m).forEach(([k,val])=>{ const f=tr.querySelector(`[data-m="${k}"]`); if(f) f.value=val; });
+  ['nome','ini','fim'].forEach(k=>{ if(m[k]) tr.querySelector(`[data-m="${k}"]`).value=m[k]; });
   ['ini','fim'].forEach(k=>prepMes(tr.querySelector(`[data-m="${k}"]`)));
-  const uso = tr.querySelector('[data-m="uso"]'), fim = tr.querySelector('[data-m="fim"]');
-  uso.addEventListener('change',()=>travaFim(fim, uso.value==='ATUAL')); travaFim(fim, uso.value==='ATUAL');
+  const at = tr.querySelector('[data-m="atual"]'), fim = tr.querySelector('[data-m="fim"]'); at.checked = !!m.atual;
+  at.addEventListener('change',()=>travaFim(fim, at.checked)); travaFim(fim, at.checked);
   tr.querySelector('button').addEventListener('click',()=>{ tr.remove(); changed(); });
   $('#outrasBody').append(tr);
 }
@@ -576,7 +576,7 @@ function addGc(p={}){
     <td><input data-m="dose" inputmode="decimal" placeholder="mg/dia" style="max-width:90px"></td>
     <td><input data-m="ini" placeholder="início (dd/mm/aaaa)"></td>
     <td><input data-m="fim" placeholder="término (dd/mm/aaaa)"></td>
-    <td><label style="display:flex;align-items:center;gap:5px;margin-top:6px;white-space:nowrap;font-weight:normal"><input type="checkbox" data-m="atual" style="width:auto;margin:0"> em uso atual</label></td>
+    <td><input type="checkbox" data-m="atual" style="width:auto;margin-top:9px" title="uso atual" aria-label="uso atual"></td>
     <td class="calc" data-m="dias" style="padding-top:8px"></td>
     <td><button type="button" class="small" title="remover">✕</button></td>`;
   const c = k => tr.querySelector(`[data-m="${k}"]`);
@@ -655,7 +655,7 @@ const fmtUm = x => (Math.round(x*10)/10).toString().replace('.',',');
 $('#btnAddOutra').addEventListener('click',()=>{ addOutra(); $('#outrasBody tr:last-child input').focus(); });
 const outras = () => $$('#outrasBody tr').map(tr=>{
   const g = k => tr.querySelector(`[data-m="${k}"]`).value.trim();
-  return {tr, nome:g('nome'), uso:g('uso'), ini:g('ini'), fim:g('fim')};
+  return {tr, nome:g('nome'), atual:tr.querySelector('[data-m="atual"]').checked, ini:g('ini'), fim:g('fim')};
 }).filter(m=>m.nome);
 
 /* fraturas */
@@ -851,7 +851,7 @@ function buildText(){
   L.push('MEDICAÇÕES INDUTORAS DE OSTEOPOROSE:');
   L.push('- GLICOCORTICOIDE: '+na('gc')+(v('gc')==='SIM' && v('gc_uso') ? ' - '+v('gc_uso') : ''));
   if(v('gc')==='SIM'){
-    gcPeriodos().forEach(p=>L.push(`    >> ${one(p.droga)||'—'} ${one(p.dose)||'—'} MG/DIA: ${traco(p.ini)} A ${p.atual?'EM USO':traco(p.fim)}`+(p.dias?` (${p.dias} DIAS)`:'')));
+    gcPeriodos().forEach(p=>L.push(`    >> ${one(p.droga)||'—'} ${one(p.dose)||'—'} MG/DIA: ${p.atual ? 'DESDE '+traco(p.ini)+', USO ATUAL' : traco(p.ini)+' A '+traco(p.fim)}`+(p.dias?` (${p.dias} DIAS)`:'')));
     pulsos().forEach(p=>L.push(`    >> PULSOTERAPIA: ${one(p.droga)||'—'} ${one(p.dose)||'—'} MG X ${one(p.n)||'—'}`+(p.quando?` (${one(p.quando)})`:'')));
     const c = gcCum();
     if(v('gc_cum')) L.push('    >> DOSE CUMULATIVA: '+o('gc_cum'));
@@ -859,12 +859,12 @@ function buildText(){
     else L.push('    >> DOSE CUMULATIVA: NÃO CALCULADA');
   }
   L.push('- OUTRAS: '+na('outras'));
-  if(v('outras')==='SIM') outras().forEach(m=>L.push(`    >> ${one(m.nome)} (${m.uso||'—'}; INÍCIO: ${traco(m.ini)}; TÉRMINO: ${m.uso==='ATUAL'?'EM USO':traco(m.fim)})`));
+  if(v('outras')==='SIM') outras().forEach(m=>L.push(`    >> ${one(m.nome)} (INÍCIO: ${traco(m.ini)}; ${m.atual?'USO ATUAL':'TÉRMINO: '+traco(m.fim)})`));
   L.push('- USO PRÉVIO OU ATUAL DE CÁLCIO OU VITAMINA D: '+na('cavd'));
   if(v('cavd')==='SIM'){
-    const fimTxt = (k,at) => v(at)==='SIM' ? 'EM USO' : o(k);
-    L.push('    >> CÁLCIO: '+join('INÍCIO: '+o('ca_ini'), 'TÉRMINO: '+fimTxt('ca_fim','ca_atual'), 'DOSE: '+o('ca_dose')));
-    L.push('    >> VITAMINA D: '+join('INÍCIO: '+o('vd_ini'), 'TÉRMINO: '+fimTxt('vd_fim','vd_atual'), 'DOSE: '+o('vd_dose')));
+    const fimTxt = (k,at) => v(at)==='SIM' ? 'USO ATUAL' : 'TÉRMINO: '+o(k);
+    L.push('    >> CÁLCIO: '+join('INÍCIO: '+o('ca_ini'), fimTxt('ca_fim','ca_atual'), 'DOSE: '+o('ca_dose')));
+    L.push('    >> VITAMINA D: '+join('INÍCIO: '+o('vd_ini'), fimTxt('vd_fim','vd_atual'), 'DOSE: '+o('vd_dose')));
   }
   L.push(SEP, '');
 
@@ -949,7 +949,7 @@ function pendencias(){
     pulsos().forEach(p=>{ if(p.mgPred===null) add('Pulsoterapia incompleta', p.tr); });
   }
   seg('outras','Outras medicações indutoras'); if(v('outras')==='SIM' && !outras().length) add('Outras medicações: quais', $('#outrasBody'));
-  outras().forEach(m=>{ if(!m.uso) add(`Uso prévio ou atual — ${m.nome}`, m.tr.querySelector('[data-m="uso"]')); });
+  outras().forEach(m=>{ if(!m.atual && !m.fim) add(`Término ou uso atual — ${m.nome}`, m.tr.querySelector('[data-m="fim"]')); });
   seg('cavd','Uso de cálcio ou vitamina D');
   seg('frat','Fraturas prévias'); if(v('frat')==='SIM'){ seg('frat_tipo','Tipo de fratura'); if(!fraturas().length) add('Fraturas: detalhar', $('#fratBody')); }
   seg('frat_rel','Fratura clinicamente relevante');
@@ -1078,25 +1078,29 @@ function doImport(raw){
     if(m){ pls.push({droga:sem(m[1]), dose:sem(m[2]), n:sem(m[3]), quando:sem(m[4]||'')}); continue; }
     m = l.match(/^>>\s*DOSE CUMULATIVA:\s*(.*)$/i);
     if(m){ if(!/ESTIMADA PELOS PER[ÍI]ODOS|N[ÃA]O CALCULADA/i.test(m[1])) setv('gc_cum', m[1].trim()); continue; }
+    m = l.match(/^>>\s*(.+?)\s+(\S+)\s*MG\/DIA:\s*DESDE\s+([^,\s]+),\s*USO ATUAL/i);
+    if(m){ gcs.push({droga:sem(m[1]), dose:sem(m[2]), ini:sem(m[3]), fim:"", atual:true}); continue; }
     m = l.match(/^>>\s*(.+?)\s+(\S+)\s*MG\/DIA:\s*(\S+)\s+A\s+(EM USO|\S+)/i);
     if(m) gcs.push({droga:sem(m[1]), dose:sem(m[2]), ini:sem(m[3]), fim:/EM USO/i.test(m[4])?'':sem(m[4]), atual:/EM USO/i.test(m[4])});
   }
   if(gcs.length){ $('#gcBody').innerHTML=''; gcs.forEach(x=>addGc(x)); }
   pls.forEach(x=>addPulso(x));
-  /* outras: ">> NOME (USO; INÍCIO: x; TÉRMINO: y)" após "- OUTRAS:" */
+  /* outras: ">> NOME (INÍCIO: x; TÉRMINO: y)" ou ">> NOME (INÍCIO: x; USO ATUAL)" após "- OUTRAS:" */
   sn('outras','OUTRAS');
   const st = lines.findIndex(l=>/^\s*-\s*OUTRAS\s*:/i.test(l)), found = [];
   if(st>=0) for(let i=st+1;i<lines.length;i++){
     const l = lines[i].trim(); if(!l.startsWith('>>')) break;
-    const m = l.match(/^>>\s*(.+?)\s*\(([^;]*);\s*IN[ÍI]CIO:\s*([^;]*);\s*T[ÉE]RMINO:\s*([^)]*)\)/i);
-    if(m) found.push({nome:m[1], uso:opt(USO)(m[2].trim()), ini:sem(m[3]), fim:/EM USO/i.test(m[4])?'':sem(m[4])});
+    const m = l.match(/^>>\s*(.+?)\s*\((.*)\)\s*$/); if(!m) continue;
+    const ini = (m[2].match(/IN[ÍI]CIO:\s*([^;)]*)/i)||[])[1]||'', fim = (m[2].match(/T[ÉE]RMINO:\s*([^;)]*)/i)||[])[1]||'';
+    const atual = /USO ATUAL|EM USO|(^|;)\s*ATUAL\s*;/i.test(m[2]);
+    found.push({nome:m[1], ini:sem(ini), fim:atual?'':sem(fim), atual});
   }
   if(found.length){ $('#outrasBody').innerHTML=''; found.forEach(x=>addOutra(x)); }
   /* cálcio e vitamina D */
   sn('cavd','USO PRÉVIO OU ATUAL DE CÁLCIO OU VITAMINA D');
   const cl = linha(T, /^\s*>>\s*C[ÁA]LCIO:/i), vl = linha(T, /^\s*>>\s*VITAMINA D:/i);
   const caVd = (txt, pre) => { if(!txt) return; const c=txt.replace(/^\s*>>\s*[^:]*:\s*/,''); put(pre+'_ini','INÍCIO',x=>x,c); put(pre+'_dose','DOSE',x=>x,c);
-    const f=grab(c,'TÉRMINO')||''; if(/EM USO/i.test(f)) setv(pre+'_atual','SIM'); else if(f) setv(pre+'_fim',f); };
+    const f=grab(c,'TÉRMINO')||''; if(/USO ATUAL/i.test(c) || /EM USO/i.test(f)) setv(pre+'_atual','SIM'); else if(f) setv(pre+'_fim',f); };
   caVd(cl,'ca'); caVd(vl,'vd');
   /* fraturas */
   const fm = (grab(T,'FRATURAS PRÉVIAS')||'').match(/^(SIM|N[ÃA]O)(?:\s*-\s*(.*))?$/i);
