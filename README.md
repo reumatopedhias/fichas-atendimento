@@ -20,6 +20,7 @@ As páginas são estáticas e funcionam inteiramente no navegador. **Nenhum dado
 - **Pressão arterial:** SBP 2019, *Hipertensão arterial na infância e adolescência* (adaptado de Flynn et al., AAP 2017).
 - **SLEDAI-2K** (ficha LESp).
 - **Esclerose sistêmica juvenil:** critérios ACR/EULAR 2013 (van den Hoogen et al.); Rodnan modificado (17 áreas, 0–51); J4S (La Torre et al., 2012).
+- **Vasculites:** vasculite por IgA e PAN, EULAR/PRINTO/PRES Ankara 2008 (Ozen et al., 2010); GPA, MPA, EGPA e Takayasu, ACR/EULAR 2022; Behçet, PEDBD (Koné-Paut et al., 2016) e ICBD (2014). PVAS (Dolezalova et al., 2013).
 
 ## Aviso
 
