@@ -21,6 +21,7 @@ As páginas são estáticas e funcionam inteiramente no navegador. **Nenhum dado
 - **SLEDAI-2K** (ficha LESp).
 - **Esclerose sistêmica juvenil:** critérios ACR/EULAR 2013 (van den Hoogen et al.); Rodnan modificado (17 áreas, 0–51); J4S (La Torre et al., 2012).
 - **Vasculites:** vasculite por IgA e PAN, EULAR/PRINTO/PRES Ankara 2008 (Ozen et al., 2010); GPA, MPA, EGPA e Takayasu, ACR/EULAR 2022; Behçet, PEDBD (Koné-Paut et al., 2016) e ICBD (2014). PVAS (Dolezalova et al., 2013).
+- **Febre reumática:** critérios de Jones 2015 da AHA, risco moderado/alto (Gewitz et al., Circulation 2015); cardiopatia reumática crônica, OMS 2004 e WHF 2023 (Rwebembera et al., Nat Rev Cardiol 2024); profilaxia secundária e gravidade da cardite, Diretrizes Brasileiras para o Diagnóstico, Tratamento e Prevenção da Febre Reumática (SBC/SBP/SBR). ARPE: 1 ano de profilaxia a partir do surto, rotina do serviço.
 
 ## Aviso
 
